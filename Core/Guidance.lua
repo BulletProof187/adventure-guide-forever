@@ -553,7 +553,7 @@ end
 ---@param route AGFRoute
 function Guidance.Ended(route)
 	local prefs, completed = ns.Prefs(), turnedIn
-	if Undecided(route) then
+	if ns.RouteStale() or Undecided(route) then
 		return
 	end
 	turnedIn = false
@@ -838,8 +838,9 @@ local function Restore()
 		return
 	end
 	local prefs, route = ns.Prefs(), ns.Route()
-	-- The chosen RestedXP guide has yet to load (#368): wait for it, rather than start another journey over it.
-	if ns.RestedXP.Awaits(prefs.journey) then
+	-- The chosen RestedXP guide has yet to load (#368), or Questie has yet to hear of a hand-in: wait, rather than start
+	-- another journey over the chosen one or give up on it.
+	if ns.RestedXP.Awaits(prefs.journey) or Undecided(route) then
 		return
 	end
 	-- Someone (this addon or the player) already holds the route: leave it be.
@@ -892,6 +893,10 @@ end
 -- order is the lifecycle's own: a waiting start, then a choice that went, then the restore; the quest selection
 -- (Focus.lua) settles next, so one cleared on walking out is gone before the route is handed on.
 function Guidance.RouteChanged()
+	-- A route already out of date starts, stops and moves nothing: the build that is due decides.
+	if ns.RouteStale() then
+		return
+	end
 	StartWaiting()
 	StopUnchosen()
 	Restore()
