@@ -227,7 +227,8 @@ end
 -- card's chapter, is chosen first, then ordered by cost like the rest. `join` adds to the chosen steps (hand-ins to
 -- their towns) before they are described and ordered, so it never adds a step. `log` titles the hand-ins.
 ---@param join? fun(selected: AGFStep[])
-local function Build(data, player, completed, log, candidates, prefs, mapName, lead, join)
+---@param reserve? AGFStep[] stops the tour order keeps among the chosen (Tour.Reserve)
+local function Build(data, player, completed, log, candidates, prefs, mapName, lead, join, reserve)
 	local pool, where, docks = {}, {}, Docks(data, player.side)
 	for _, step in ipairs(candidates) do
 		if not prefs.skipped[step.key] then
@@ -275,12 +276,18 @@ local function Build(data, player, completed, log, candidates, prefs, mapName, l
 		end
 	end
 	-- The planned mode chooses the story card's chapter first; the nearest mode picks purely by distance.
-	if prefs.optimisedRoute == true and lead and where[lead] then
+	local planned = prefs.optimisedRoute == true and prefs.tourOrder ~= true
+	if planned and lead and where[lead] then
 		Take(lead)
 	end
 	-- Explicit destinations reserve their place in the step budget; Order still places them by travel cost.
 	for _, step in ipairs(pool) do
 		if (step.chosenTrainer or step.chosenQuest) and not chosen[step] and #selected < Model.MAX_STEPS - 1 then
+			Take(step)
+		end
+	end
+	for _, step in ipairs(reserve or NONE) do
+		if where[step] and not chosen[step] and #selected < Model.MAX_STEPS then
 			Take(step)
 		end
 	end
@@ -344,17 +351,7 @@ local function Build(data, player, completed, log, candidates, prefs, mapName, l
 	local function Rank(step)
 		return StopTier(data, log, player, step)
 	end
-	local steps, from =
-		Order(
-			selected,
-			start,
-			where,
-			away,
-			prefs.optimisedRoute == true,
-			player.party,
-			prefs.optimisedRoute ~= true and Rank or nil
-		),
-		start
+	local steps, from = Order(selected, start, where, away, planned, player.party, not planned and Rank or nil), start
 	MarkHead(data, player, steps[1], State.heldHere, prefs.camps)
 	for _, step in ipairs(steps) do
 		if step.spots then
@@ -734,5 +731,6 @@ ns.Planner.Routing = {
 	Ident = Ident,
 	Idents = Idents,
 	NearAction = Model.NearAction,
+	Ranks = Ranks,
 	Stabilise = Stabilise,
 }

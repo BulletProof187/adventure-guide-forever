@@ -363,6 +363,9 @@ L["SETTING_QUEST_LEVEL_VALUE"] = "%s niveaux"
 L["SETTING_ROUTE_ORDER"] = "Itinéraire optimisé (bêta)"
 L["SETTING_ROUTE_ORDER_TOOLTIP"] =
 	"Désactivé : l’itinéraire va à la chose la plus proche, étape par étape, simple et prévisible. Activé : un ordre expérimental qui commence par le chapitre de l’histoire, regroupe le travail d’une ville et garde ses suggestions précédentes stables."
+L["SETTING_TOUR_ORDER"] = "Planifier l’itinéraire en une tournée"
+L["SETTING_TOUR_ORDER_TOOLTIP"] =
+	"Désactivé : l’itinéraire va à la chose la plus proche. Activé : le guide examine ensemble les prochaines étapes et les ordonne pour réduire la marche. Il termine les courses d’une ville avant de la quitter si cela allonge peu le trajet, et garde votre étape en cours quand vous passez dans une autre zone. Remplace Itinéraire optimisé (bêta) si les deux sont activés."
 L["SETTING_OUTGROWN"] = "Afficher les zones et donjons dépassés"
 L["SETTING_OUTGROWN_TOOLTIP"] = "Garder dans les choix les zones et donjons dont les quêtes sont grises."
 L["SETTING_RXP"] = "Utiliser les guides RestedXP"

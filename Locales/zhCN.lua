@@ -357,6 +357,9 @@ L["SETTING_QUEST_LEVEL_VALUE"] = "%s级" -- mt
 L["SETTING_ROUTE_ORDER"] = "优化路线（测试版）" -- mt
 L["SETTING_ROUTE_ORDER_TOOLTIP"] =
 	"关闭：路线逐步指向最近的下一件事，简单且可预测。开启：一种实验性顺序，先做故事章节，合并同一城镇的事务，并保持先前的建议稳定。" -- mt
+L["SETTING_TOUR_ORDER"] = "将路线规划为一趟行程" -- mt
+L["SETTING_TOUR_ORDER_TOOLTIP"] =
+	"关闭：路线指向最近的下一件事。开启：指南会统筹考虑前方的站点，按少走路的顺序排列。若只增加少量路程，会先办完一座城镇的事务再离开；跨入其他区域时会保留当前站点。两者同时开启时，此项取代优化路线（测试版）。" -- mt
 L["SETTING_OUTGROWN"] = "显示已超出等级的区域和地下城" -- mt
 L["SETTING_OUTGROWN_TOOLTIP"] = "在选项中保留任务为灰色的区域和地下城。" -- mt
 L["SETTING_RXP"] = "使用RestedXP指南" -- mt

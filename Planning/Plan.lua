@@ -49,11 +49,19 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 		{}, {}, { data = data }, last and last.here, prefs.camps, not arrived and inputs and inputs.held or nil
 	State.onOffer = {}
 	local forget = inputs and inputs.forget or NONE
+	local tour = prefs.tourOrder == true
 	for key, order in pairs(not arrived and last and last.orders or NONE) do
-		State.committedOrders[key] = not forget[key] and order or nil
-		for id in pairs(order.offers or NONE) do
-			State.onOffer[id] = true
+		-- An order another mode committed says nothing to this one.
+		if (order.tour == true) == tour then
+			State.committedOrders[key] = not forget[key] and order or nil
+			for id in pairs(order.offers or NONE) do
+				State.onOffer[id] = true
+			end
 		end
+	end
+	if tour then
+		-- The card the player follows: the chosen one, else the one the last build showed.
+		State.tourCard = prefs.journey or (last and last.journey) or (next(log) and "carry") or nil
 	end
 	local lead = last and last.lead or prefs.lead
 	local left = last and last.left or prefs.left
@@ -80,7 +88,7 @@ function Model.Plan(data, player, completed, log, prefs, mapName, instanceName, 
 	route.skipped, State.skippedSeen, route.stranded = State.skippedSeen, nil, stranded or nil
 	route.orders, State.committedOrders, State.planDocks, State.heldHere, State.camps, State.held =
 		State.committedOrders, nil, nil, nil, nil, nil
-	State.onOffer = nil
+	State.onOffer, State.tourCard = nil, nil
 	FinishRoute(data, player, completed, log, route, last, prefs)
 	return route
 end

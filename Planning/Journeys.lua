@@ -33,6 +33,7 @@ local QuestLevel = ns.Planner.Steps.QuestLevel
 local ReadDropped = ns.Planner.Eligibility.ReadDropped
 local Ready = ns.Planner.Steps.Ready
 local Rest = ns.Planner.Services.Rest
+local Tour = ns.Planner.Tour
 local TrainerSteps = ns.Planner.Services.TrainerSteps
 local Trim = ns.Planner.Steps.Trim
 local ValidPlace = ns.Model.ValidPlace
@@ -413,6 +414,12 @@ local function OnTheWay(data, player, log, held, eligible, candidates, added, pr
 	return ids
 end
 
+-- The stops combat's cheap rebuild keeps for the followed card's tour (docs/design.md §4.6).
+---@return AGFStep[]?
+local function Reserve(candidates, card)
+	return State.tourOrders and State.tourCard == card and Tour.Reserve(candidates, card) or nil
+end
+
 -- "Clean up my log": every accepted quest's turn-ins and objectives, plus quests
 -- the player added that no zone card holds (`added`), and a few worth taking up on the way (OnTheWay). The subline
 -- counts every quest the card holds, including those outside the route and those nothing places.
@@ -435,8 +442,11 @@ local function Carry(data, player, completed, log, ready, prefs, mapName, added,
 	end, candidates, stops)
 	local steps = State.committedOrders
 			and Laps(data, player, completed, log, candidates, plan, prefs, mapName, nil, nil, "carry")
-		or Build(data, player, completed, log, candidates, prefs, mapName)
+		or Build(data, player, completed, log, candidates, prefs, mapName, nil, nil, Reserve(candidates, "carry"))
 	steps = (#added > 0 or #onWay > 0) and Within(data, player, completed, log, steps) or steps
+	if State.tourOrders and State.tourCard == "carry" then
+		steps = Within(data, player, completed, log, Tour.Card(data, player, log, steps, "carry"), steps)
+	end
 	-- Keep this build's pickups with the card's committed order, so the next build keeps the same givers.
 	committed = State.committedOrders and State.committedOrders["carry"]
 	if committed then
@@ -543,7 +553,10 @@ local function Turnins(data, player, completed, log, ready, prefs, mapName)
 	end
 	local steps = State.committedOrders
 			and Laps(data, player, completed, log, candidates, plan, prefs, mapName, nil, nil, "turnins")
-		or Build(data, player, completed, log, candidates, prefs, mapName)
+		or Build(data, player, completed, log, candidates, prefs, mapName, nil, nil, Reserve(candidates, "turnins"))
+	if State.tourOrders and State.tourCard == "turnins" then
+		steps = Tour.Card(data, player, log, steps, "turnins")
+	end
 	if #steps == 0 then
 		return nil
 	end
@@ -997,7 +1010,20 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 	for _, step in ipairs(TrainerSteps(data, player, prefs, "dungeon:" .. best)) do
 		candidates[#candidates + 1] = step
 	end
-	local steps = Build(data, player, completed, log, candidates, prefs, mapName)
+	local card = "dungeon:" .. best
+	local tour = prefs.tourOrder == true and State.committedOrders ~= nil and State.tourCard == card
+	local steps = Build(
+		data,
+		player,
+		completed,
+		log,
+		candidates,
+		prefs,
+		mapName,
+		nil,
+		nil,
+		tour and Tour.Reserve(candidates, card) or nil
+	)
 	-- The visit into the dungeon waits for every chain and pickup (docs/design.md §2.21): gathering the reachable quests
 	-- comes before going in, and a hand-in outside comes first too, so the work done inside (the entrance, or a
 	-- carried quest's objectives, which the client places at the door) closes the card. It says how much is left behind
@@ -1071,6 +1097,19 @@ local function DungeonJourney(data, player, completed, log, eligible, prefs, map
 		steps = Within(data, player, completed, log, ordered, steps)
 	else
 		steps = Within(data, player, completed, log, steps)
+	end
+	if tour then
+		-- The tour keeps the chain's opening steps first and the way inside last, and ends towards it.
+		local outside, closing = {}, {}
+		for _, step in ipairs(steps) do
+			table.insert(InsideTarget(step) and closing or outside, step)
+		end
+		local toured = Tour.Card(data, player, log, outside, card, closing, function(step)
+			return OpensStep(step) and 0 or 1
+		end)
+		if ns.Order.Valid(data, toured) then
+			steps = Within(data, player, completed, log, toured, steps)
+		end
 	end
 	if #steps == 0 then
 		return nil
@@ -1635,9 +1674,23 @@ function Model.Journeys(
 	local added = Added(data, player, completed, log, prefs, function(quest)
 		return not onStory(quest)
 	end)
+	-- The tour order searches each of these cards, so each may take a frame of its own.
+	local tour = prefs.tourOrder == true
+	if tour then
+		Yield()
+	end
 	journeys[#journeys + 1] = Carry(data, player, completed, log, ready, prefs, mapName, added, eligible)
+	if tour then
+		Yield()
+	end
 	journeys[#journeys + 1] = Turnins(data, player, completed, log, ready, prefs, mapName)
+	if tour then
+		Yield()
+	end
 	journeys[#journeys + 1] = LogSubset(data, player, completed, log, ready, prefs, mapName, "tracked")
+	if tour then
+		Yield()
+	end
 	journeys[#journeys + 1] = LogSubset(data, player, completed, log, ready, prefs, mapName, "selected")
 	-- Story and carry routes can exhaust a frame before the alternative zones.
 	Yield()

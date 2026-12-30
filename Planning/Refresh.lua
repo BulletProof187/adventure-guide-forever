@@ -299,6 +299,18 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 	local added = Added(data, player, completed, log, prefs, function(quest)
 		return not story(quest)
 	end)
+	-- The tour order keeps to its committed tour over the cheap rebuild's stops: a full lap search in a fight would
+	-- pass the frame budget (docs/design.md §4.6).
+	local State = ns.Planner.State
+	local tour = prefs.tourOrder == true and not State.committedOrders
+	if tour then
+		local orders = {}
+		for key, order in pairs(last.orders or NONE) do
+			orders[key] = order.tour and order or nil
+		end
+		State.tourOrders, State.tourCard = orders, prefs.journey or last.journey
+		State.held, State.heldHere, State.camps = inputs and inputs.held or nil, last.here, prefs.camps
+	end
 	local carry = Carry(data, player, completed, log, Ready(data, log), prefs, mapName, added)
 	if carry then
 		-- A timer that started (or a bag item picked up) leads in a fight too: the cheap order check is Order.Valid,
@@ -321,6 +333,9 @@ function Model.Refresh(data, player, completed, log, prefs, last, mapName, input
 			Summarise(turnins)
 			table.insert(journeys, (journeys[1] and journeys[1].kind == "story") and 3 or (carry and 2 or 1), turnins)
 		end
+	end
+	if tour then
+		State.tourOrders, State.tourCard, State.held, State.heldHere, State.camps = nil, nil, nil, nil, nil
 	end
 	local route = Route(journeys, prefs)
 	route.stranded, route.orders, route.lead = last.stranded, last.orders, last.lead

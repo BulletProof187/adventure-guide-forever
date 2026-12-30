@@ -76,7 +76,7 @@ function ns.ReportLines()
 		),
 		("Settings: %s, %s order, quest levels up to +%s"):format(
 			ns.Setting("wanderer") and "wanderer" or "guide",
-			ns.Setting("optimisedRoute") and "planned" or "simple",
+			ns.Setting("tourOrder") and "tour" or ns.Setting("optimisedRoute") and "planned" or "simple",
 			tostring(ns.Setting("maxQuestLevelOffset"))
 		),
 	}

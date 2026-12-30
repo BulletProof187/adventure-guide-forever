@@ -45,6 +45,7 @@ Planning\Zones.lua
 Planning\Steps.lua
 Planning\Services.lua
 Planning\Routing.lua
+Planning\Tour.lua
 Planning\Laps.lua
 Planning\Journeys.lua
 Planning\Books.lua

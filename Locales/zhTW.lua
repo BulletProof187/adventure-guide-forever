@@ -357,6 +357,9 @@ L["SETTING_QUEST_LEVEL_VALUE"] = "%s級" -- mt
 L["SETTING_ROUTE_ORDER"] = "最佳化路線（測試版）" -- mt
 L["SETTING_ROUTE_ORDER_TOOLTIP"] =
 	"關閉：路線逐步指向最近的下一件事，簡單且可預測。開啟：一種實驗性順序，先做故事章節，合併同一城鎮的事務，並保持先前的建議穩定。" -- mt
+L["SETTING_TOUR_ORDER"] = "將路線規劃為一趟行程" -- mt
+L["SETTING_TOUR_ORDER_TOOLTIP"] =
+	"關閉：路線指向最近的下一件事。開啟：指南會統籌考慮前方的站點，按少走路的順序排列。若只增加少量路程，會先辦完一座城鎮的事務再離開；跨入其他區域時會保留目前站點。兩者同時開啟時，此項取代最佳化路線（測試版）。" -- mt
 L["SETTING_OUTGROWN"] = "顯示已超出等級的區域與地城" -- mt
 L["SETTING_OUTGROWN_TOOLTIP"] = "在選項中保留任務為灰色的區域與地城。" -- mt
 L["SETTING_RXP"] = "使用RestedXP指南" -- mt

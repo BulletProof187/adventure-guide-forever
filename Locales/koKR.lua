@@ -366,6 +366,9 @@ L["SETTING_QUEST_LEVEL_VALUE"] = "%s레벨"
 L["SETTING_ROUTE_ORDER"] = "최적화된 경로 (베타)"
 L["SETTING_ROUTE_ORDER_TOOLTIP"] =
 	"끔: 경로는 단계마다 가장 가까운 일을 안내하여 단순하고 예측 가능합니다. 켬: 이야기의 장을 먼저 하고, 마을의 일을 묶고, 이전 제안을 안정적으로 유지하는 실험적인 순서입니다."
+L["SETTING_TOUR_ORDER"] = "경로를 하나의 여정으로 계획"
+L["SETTING_TOUR_ORDER_TOOLTIP"] =
+	"끔: 경로는 다음에 할 가장 가까운 일을 안내합니다. 켬: 안내서가 앞으로의 경유지를 함께 살펴 덜 걷는 순서로 정합니다. 걷는 거리가 조금밖에 늘지 않으면 마을을 떠나기 전에 그곳의 일을 마치고, 다른 지역으로 넘어가도 현재 경유지를 유지합니다. 둘 다 켜면 최적화된 경로 (베타) 대신 이 설정을 사용합니다."
 L["SETTING_OUTGROWN"] = "지난 지역과 던전 표시"
 L["SETTING_OUTGROWN_TOOLTIP"] = "퀘스트가 회색인 지역과 던전을 선택 항목에 유지합니다."
 L["SETTING_RXP"] = "RestedXP 가이드 사용"

@@ -38,6 +38,7 @@ local TownPoint = ns.Planner.Steps.TownPoint
 local Trim = ns.Planner.Steps.Trim
 local UNKNOWN = ns.Planner.Travel.UNKNOWN
 local ValidPlace = ns.Model.ValidPlace
+local Tour = ns.Planner.Tour
 local Visit = ns.Planner.Steps.Visit
 local Yards = ns.Planner.Travel.Yards
 
@@ -607,6 +608,15 @@ local function Consider(lap, walk, choice, step, anchor, cost, kind)
 			and step.map == place.map
 			and Cost(anchor.pos, at(step)) <= LAP_YARDS / 2
 		pref = held and held - 6000000 or (pin and -5000000 or (lead and -4000000 or (same and -3000000 or 0)))
+	elseif lap.tour then
+		-- The tour's walk only gathers stops: the held one and those the committed tour holds stay among them.
+		local ident = kind == "close" and anchor.key .. "<<" or Ident(step)
+		local held = rank[ident] or (kind ~= "close" and rank[step.key .. "<<"]) or nil
+		if lap.tourHeld and (kind == "close" and anchor.key or step.key) == lap.tourHeld then
+			pref = -7000000
+		elseif held and held <= Tour.WINDOW then
+			pref = held - 6000000
+		end
 	end
 	-- Explicitly requested log stops enter the bounded lap before incidental
 	-- quest suggestions. A visit back must still wait for its work to be done.
@@ -1096,6 +1106,152 @@ local function CarriedHead(lap, step)
 	return false
 end
 
+-- The tour order of a lap (docs/design.md §4.6): urgent stops, then the held stop or what the player stands at,
+-- lead; the stops after them are one short walk. Group work stays last.
+---@param lap AGFLapState
+---@param route AGFStep[]
+---@param valid fun(steps: AGFStep[], original: AGFStep[]): boolean
+---@param preview fun(steps: AGFStep[]): AGFStep[], table<integer, boolean>
+---@param source table<AGFStep, AGFStep>
+---@return AGFStep[]
+local function TourLap(lap, route, valid, preview, source)
+	local data, log, player, origin, at = lap.data, lap.log, lap.player, lap.origin, lap.at
+	local walk, groups = {}, {}
+	for _, step in ipairs(route) do
+		-- Group work the player is heading for stays with them.
+		table.insert((step.kind == "dungeon" and step.key ~= lap.tourHeld) and groups or walk, step)
+	end
+	local lead = {}
+	local urgent = LeadUrgent(walk, log, valid)
+	for _, step in ipairs(urgent) do
+		if not Urgent(log, step) then
+			break
+		end
+		lead[#lead + 1] = step
+	end
+	walk = urgent
+	-- Puts `step` right after the stops already leading, when that keeps the route's work.
+	local function Lead(step, shown)
+		local moved, isLead = {}, {}
+		for index, each in ipairs(lead) do
+			moved[index], isLead[each] = each, true
+		end
+		if isLead[step] then
+			return true
+		end
+		moved[#moved + 1] = shown or step
+		for _, each in ipairs(walk) do
+			if each ~= step and not isLead[each] then
+				moved[#moved + 1] = each
+			end
+		end
+		if not valid(moved, walk) then
+			return false
+		end
+		walk, lead[#lead + 1] = moved, shown or step
+		return true
+	end
+	local held = false
+	if lap.tourHeld then
+		for _, step in ipairs(walk) do
+			if step.key == lap.tourHeld and Lead(step) then
+				held = true
+				break
+			end
+		end
+	end
+	if not held and #lead == 0 then
+		local visits = preview(walk)
+		local here = Model.Here(data, player, visits, State.heldHere, State.camps)
+		if here then
+			local area = source[visits[here]]
+			Lead(area, LeadingArea(area))
+		else
+			local near = NearAction(origin, log, visits, at)
+			if not near and visits[1] then
+				-- NearAction passes over the head itself, which the tour could otherwise move back.
+				local probe = { { kind = "turnin", key = "", quests = {} } }
+				probe[2] = visits[1]
+				near = NearAction(origin, log, probe --[[@as AGFStep[] ]], at)
+			end
+			if near then
+				Lead(source[near])
+			end
+		end
+	end
+	local _, picked = preview(walk)
+	-- Stops only for pickups the log's limit leaves out take no place in the search. They wait behind it, where the
+	-- next build, which keeps the same pickups, leaves them out too.
+	local whole, idle = walk, {}
+	if next(lap.picks) then
+		local live = {}
+		for index, step in ipairs(walk) do
+			local idleOnly = index > #lead
+			for _, id in ipairs(step.quests or NONE) do
+				idleOnly = idleOnly and lap.picks[id] ~= nil and not picked[id]
+			end
+			for _, id in ipairs(step.pickups or NONE) do
+				idleOnly = idleOnly and not picked[id]
+			end
+			table.insert((idleOnly and #(step.quests or NONE) > 0) and idle or live, step)
+		end
+		if #idle > 0 then
+			local tried = {}
+			for _, list in ipairs({ live, idle }) do
+				for _, step in ipairs(list) do
+					tried[#tried + 1] = step
+				end
+			end
+			if valid(tried, walk) then
+				walk = live
+			else
+				idle = {}
+			end
+		end
+	end
+	local options = {
+		at = at,
+		origin = origin,
+		fixed = #lead,
+		rank = lap.rank,
+		cap = lap.cap,
+		picked = picked,
+		light = not lap.followed,
+	}
+	local function Whole(list)
+		if #idle == 0 then
+			return list
+		end
+		local all = {}
+		for _, part in ipairs({ list, idle }) do
+			for _, step in ipairs(part) do
+				all[#all + 1] = step
+			end
+		end
+		return all
+	end
+	local tour = Whole(Tour.Order(data, player, log, walk, options))
+	if tour ~= whole and not valid(tour, whole) then
+		-- The log's limit bit somewhere the estimate missed: count every offer, then keep the walk.
+		options.picked, options.rank = nil, nil
+		tour = Tour.Order(data, player, log, whole, options)
+		if tour ~= whole and not valid(tour, whole) then
+			tour = whole
+		end
+	end
+	if #groups == 0 then
+		return tour
+	end
+	local result = {}
+	for index, step in ipairs(tour) do
+		result[index] = step
+	end
+	for _, step in ipairs(groups) do
+		result[#result + 1] = step
+	end
+	return result
+end
+
 ---@param lap AGFLapState
 local function CommitLap(lap)
 	local data, log, player, planned, route, offered, rank, origin, card =
@@ -1126,7 +1282,9 @@ local function CommitLap(lap)
 	local function valid(steps, original)
 		return Holds(lap, steps, original, Preview)
 	end
-	if planned then
+	if lap.tour then
+		route = TourLap(lap, route, valid, Preview, source)
+	elseif planned then
 		-- What a committed order never costs: the pickups it held, and those the player or the lead asked for.
 		local only = { [lap.leadID or 0] = true }
 		for _, set in ipairs({ lap.picked, lap.pinned, lap.chosen or NONE }) do
@@ -1139,7 +1297,7 @@ local function CommitLap(lap)
 		end
 		route = Stabilise(lap.data, route, rank, valid, keeps, at, origin)
 	end
-	if not lap.held then
+	if not lap.held and not lap.tour then
 		local visits = Preview(route)
 		local here = Model.Here(data, player, visits, State.heldHere, State.camps)
 		if here and (here > 1 or not planned) then
@@ -1170,7 +1328,7 @@ local function CommitLap(lap)
 	end
 	-- An expiring quest can lead even a held step.
 	route = LeadUrgent(route, log, valid)
-	if planned then
+	if planned or lap.tour then
 		-- The order is committed before the visits merge, so the next build, which splits them again, keeps to it.
 		order = State.committedOrders and card and Idents(route) --[[@as AGFOrder?]]
 		-- What each ordered step holds now, to tell after the merge and the last check which of them are still there.
@@ -1182,7 +1340,7 @@ local function CommitLap(lap)
 end
 
 -- Shared by merged visits and a producer with no candidates: retain the same order cleanup.
-local function FinishLapOrder(route, skipped, order, card, ordered, into, offers)
+local function FinishLapOrder(route, skipped, order, card, ordered, into, offers, tour)
 	-- A step the check dropped (its pickups gave way to the log's limit) leaves the order with it, so the next build
 	-- ranks only steps this one holds and a rebuild with nothing changed is the same route. A step past the step limit
 	-- stays in the order.
@@ -1200,7 +1358,7 @@ local function FinishLapOrder(route, skipped, order, card, ordered, into, offers
 		route[index] = nil
 	end
 	-- Temporary skips must not overwrite the order that Show again restores.
-	if order and not next(skipped) then
+	if order and (tour or not next(skipped)) then
 		local kept = {}
 		for index, ident in ipairs(order) do
 			local was = ordered[index]
@@ -1228,6 +1386,7 @@ local function FinishLapOrder(route, skipped, order, card, ordered, into, offers
 		-- The pickups the order holds, past the step limit too, keep their log room on the next build (Verify).
 		order.picked = picked
 		order.offers = next(offers) and offers or nil
+		order.tour = tour or nil
 		State.committedOrders[card] = order
 	end
 end
@@ -1308,7 +1467,8 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 	end
 	-- `planned` keeps the whole heuristic order (chapter lead, town look-ahead, committed order); the default
 	-- nearest mode takes the nearest actionable stop at every step.
-	local planned = prefs.optimisedRoute == true
+	local tour = prefs.tourOrder == true
+	local planned = prefs.optimisedRoute == true and not tour
 	local rank = {}
 	for index, ident in ipairs(State.committedOrders and State.committedOrders[card] or NONE) do
 		rank[ident] = index
@@ -1403,14 +1563,26 @@ local function Laps(data, player, completed, log, candidates, plan, prefs, mapNa
 		route = {},
 		ordered = {},
 	}
+	if tour then
+		lap.tour, lap.followed = true, (State.tourCard or card) == card
+		lap.tourHeld = Tour.Held(card)
+		lap.held = lap.tourHeld
+	end
 	PickLapQuests(lap)
 	NameLapAreas(lap)
 	BuildLapAnchors(lap)
 	WalkLap(lap)
+	if tour then
+		-- The search may start a frame of its own in Core's rebuild.
+		local co, main = coroutine.running()
+		if co and not main then
+			coroutine.yield()
+		end
+	end
 	CommitLap(lap)
 	local into = {}
 	lap.route = ResolveVisits(lap, lap.route, into)
-	FinishLapOrder(lap.route, lap.skipped, lap.order, lap.card, lap.ordered, into, lap.pooled)
+	FinishLapOrder(lap.route, lap.skipped, lap.order, lap.card, lap.ordered, into, lap.pooled, tour)
 	ns.Planner.Routing.MarkHead(data, player, lap.route[1], State.heldHere, prefs.camps)
 	DescribeLap(lap)
 	return lap.route
@@ -1424,8 +1596,9 @@ local function Empty(data, player, prefs, card)
 		return nil
 	end
 	local route = {}
-	local order = prefs.optimisedRoute == true and State.committedOrders and card and Idents(route)
-	FinishLapOrder(route, prefs.skipped, order, card, {}, {}, {})
+	local tour = prefs.tourOrder == true
+	local order = (tour or prefs.optimisedRoute == true) and State.committedOrders and card and Idents(route)
+	FinishLapOrder(route, prefs.skipped, order, card, {}, {}, {}, tour)
 	return route
 end
 

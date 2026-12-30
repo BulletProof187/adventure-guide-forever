@@ -501,6 +501,11 @@ ns.L = {
 	SETTING_PARTY_QUESTS_TOOLTIP = "In a party, steps for quests someone in your party also has count as a little "
 		.. "nearer, so you tend to do them together.",
 	SETTING_ROUTE_ORDER = "Optimised route (beta)",
+	SETTING_TOUR_ORDER = "Plan the route as one tour",
+	SETTING_TOUR_ORDER_TOOLTIP = "Off: the route takes the nearest thing to do next. On: the guide looks at the "
+		.. "stops ahead together and puts them in an order with less walking. It finishes a town's errands before "
+		.. "leaving when that adds little to the walk, and keeps your current stop when you cross into another zone. "
+		.. "This replaces Optimised route (beta) while both are on.",
 	SETTING_OUTGROWN = "Show outgrown zones and dungeons",
 	SETTING_OUTGROWN_TOOLTIP = "Keep zones and dungeons whose quests are grey in the journey choices.",
 	SETTING_ROUTE_ORDER_TOOLTIP = "Off: the route is the nearest thing to do next, step by step, so it is simple "

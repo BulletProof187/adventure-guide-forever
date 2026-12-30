@@ -363,6 +363,9 @@ L["SETTING_QUEST_LEVEL_VALUE"] = "%s Stufen"
 L["SETTING_ROUTE_ORDER"] = "Optimierte Route (Beta)"
 L["SETTING_ROUTE_ORDER_TOOLTIP"] =
 	"Aus: Die Route ist Schritt für Schritt das Nächstgelegene, einfach und vorhersehbar. An: eine experimentelle Reihenfolge, die mit dem Kapitel der Geschichte beginnt, die Aufgaben einer Stadt bündelt und frühere Vorschläge stabil hält."
+L["SETTING_TOUR_ORDER"] = "Route als eine Rundreise planen"
+L["SETTING_TOUR_ORDER_TOOLTIP"] =
+	"Aus: Die Route nimmt das Nächstgelegene. An: Der Führer betrachtet die kommenden Halte zusammen und ordnet sie so, dass Ihr weniger lauft. Er erledigt die Besorgungen einer Stadt, bevor Ihr sie verlasst, wenn das den Weg kaum verlängert, und behält Euren aktuellen Halt bei, wenn Ihr in ein anderes Gebiet wechselt. Sind beide an, ersetzt dies Optimierte Route (Beta)."
 L["SETTING_OUTGROWN"] = "Ausgewachsene Zonen und Dungeons anzeigen"
 L["SETTING_OUTGROWN_TOOLTIP"] = "Zonen und Dungeons, deren Quests grau sind, in der Auswahl behalten."
 L["SETTING_RXP"] = "RestedXP-Guides nutzen"

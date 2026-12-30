@@ -506,20 +506,57 @@ end
 ---@type table<integer, {map: integer, x: number, y: number}>
 local points = {}
 local pointsStale = true
+-- Under the tour order, whether each quest was complete when its point was read, and where the player stood then.
+---@type table<integer, boolean>
+local pointsDone = {}
+---@type integer?, integer
+local pointsMap, pointsEntry = nil, 0
 
 ---@param log table<integer, AGFLogQuest>
 local function LoadPoints(log)
-	points, pointsStale = {}, false
+	local before, beforeDone = points, pointsDone
+	points, pointsStale, pointsDone = {}, false, {}
 	if not C_QuestLog.GetQuestsOnMap then
 		return
 	end
+	local here = C_Map.GetBestMapForUnit("player")
 	local maps, seen = {}, {}
 	local function Add(map)
 		if map and not seen[map] then
 			seen[map], maps[#maps + 1] = true, map
 		end
 	end
-	Add(C_Map.GetBestMapForUnit("player"))
+	-- The tour order reads a quest's point where it read it before, while the quest's state is the same: walking
+	-- into another zone neither moves the stop to that zone nor loses it with the zone left (docs/design.md §4.6).
+	-- A loading screen onto another map starts over from there.
+	local steady = ns.Setting("tourOrder") == true
+	local read = {}
+	if steady then
+		local arrived = worldEntry > pointsEntry and here ~= nil and pointsMap ~= nil and here ~= pointsMap
+		if here then
+			pointsMap, pointsEntry = here, worldEntry
+		end
+		local kept = {}
+		for id, point in pairs(not arrived and before or {}) do
+			if log[id] and beforeDone[id] == log[id].complete then
+				kept[#kept + 1] = point.map
+			end
+		end
+		table.sort(kept)
+		for _, map in ipairs(kept) do
+			if not read[map] then
+				read[map] = C_QuestLog.GetQuestsOnMap(map) or {}
+				for _, info in ipairs(read[map]) do
+					local id = info.questID
+					local was = before[id]
+					if was and was.map == map and log[id] and beforeDone[id] == log[id].complete then
+						points[id] = { map = map, x = info.x, y = info.y }
+					end
+				end
+			end
+		end
+	end
+	Add(here)
 	local ids = {}
 	for id in pairs(log) do
 		ids[#ids + 1] = id
@@ -530,10 +567,15 @@ local function LoadPoints(log)
 		Add(quest and quest.zone)
 	end
 	for _, map in ipairs(maps) do
-		for _, info in ipairs(C_QuestLog.GetQuestsOnMap(map) or {}) do
+		for _, info in ipairs(read[map] or C_QuestLog.GetQuestsOnMap(map) or {}) do
 			if log[info.questID] and not points[info.questID] then
 				points[info.questID] = { map = map, x = info.x, y = info.y }
 			end
+		end
+	end
+	if steady then
+		for id in pairs(points) do
+			pointsDone[id] = log[id].complete
 		end
 	end
 end

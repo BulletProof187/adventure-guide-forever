@@ -78,6 +78,8 @@ local DEFAULTS = {
 	-- Beta: the planned route order (chapter lead, town look-ahead, committed order); false is the simple
 	-- nearest-action order, the default (docs/design.md §4.1).
 	optimisedRoute = false,
+	-- Opt-in: the remaining stops as one short tour (docs/design.md §4.6); it wins over optimisedRoute.
+	tourOrder = false,
 	-- While Polestar runs a guide, the route steps aside for it (Polestar.lua); off does nothing without Polestar.
 	polestarAside = true,
 	-- In a party, steps for quests the client shows a party member on count as nearer (Party.lua).
@@ -461,6 +463,7 @@ function ns.Prefs()
 	charDB.camps = sessionCamps
 	-- The account-wide route-order setting, folded into the prefs the planner reads (Model.Laps, Model.Build).
 	charDB.optimisedRoute = ns.Setting("optimisedRoute") == true
+	charDB.tourOrder = ns.Setting("tourOrder") == true
 	charDB.showOutgrown = ns.Setting("showOutgrown") == true
 	return charDB
 end

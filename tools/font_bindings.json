@@ -347,7 +347,7 @@
     },
     {
       "source": "UI/Settings.lua",
-      "sha256": "2ac6b3732f3474b04e4170ac339f3e2740de8ddbf6a72e5e8c49ec9b8cac2bb4",
+      "sha256": "ac1be7d86493b49197bd1b78defed6c0a9d1b0a9e45c1ff65bd87f998b03b10a",
       "review": "Read RegisterSettings, all groups, Checkbox and IndexButton. Localized labels and descriptions delegate to secure Blizzard settings initializers, without an explicit local FontObject. Excluded these consumer-owned fonts and tooltip descriptions rather than assuming a settings font. The Tracker group's Attach to quest tracker row is ForeverCore.SettingsSections.RegisterTrackerAttach, a core-owned initializer, registered only when the running core has it (an older adopted standalone does not); excluded with the other settings fonts.",
       "bindings": []
     },

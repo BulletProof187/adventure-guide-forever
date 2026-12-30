@@ -134,6 +134,8 @@ function Shown.Build(input)
 	if input.repaint then
 		full = Model.Repaint(input.data, input.log, input.last)
 	elseif input.combat then
+		-- The tour order keeps the held stop among the stops the cheap rebuild chooses.
+		inputs.held = input.prefs.tourOrder == true and held or nil
 		full = Model.Refresh(
 			input.data,
 			input.player,

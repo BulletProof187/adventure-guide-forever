@@ -221,6 +221,7 @@
 ---@field dungeons boolean
 ---@field catalogue? AGFCatalogue the composed catalogue the last login built, reused when every input matches
 ---@field optimisedRoute? boolean the account-wide planned (beta) route order; nil/false is the nearest-action order
+---@field tourOrder? boolean the account-wide tour order (docs/design.md §4.6), which wins over optimisedRoute
 ---@field showOutgrown? boolean keep zones and dungeons whose quests are grey in the journey choices
 ---@field journey? string key of the journey card the player chose; nil (or gone) = none chosen, the first card drawn
 ---@field booksTerritory? integer the Library books card's territory: 1 Alliance, 2 Horde; nil is the player's own faction
@@ -444,6 +445,7 @@
 ---@field offers? table<integer, true> every pickup its towns had on offer, taken into the lap or left for later
 ---@field taken? table<integer, true> the quests its steps pick up, past the step limit too
 ---@field pickups? integer[] the carry card's pickups on its way, which the next build keeps
+---@field tour? true committed by the tour order
 
 -- One requirement in the why-not view (Model.Why).
 ---@class AGFWhyLine
@@ -1482,6 +1484,8 @@
 ---@field SETTING_PARTY_QUESTS_TOOLTIP string
 ---@field SETTING_ROUTE_ORDER string beta: the planned route order (chapter lead, town look-ahead, committed order)
 ---@field SETTING_ROUTE_ORDER_TOOLTIP string
+---@field SETTING_TOUR_ORDER string opt-in: the remaining stops as one short tour (docs/design.md §4.6)
+---@field SETTING_TOUR_ORDER_TOOLTIP string
 ---@field SETTING_OUTGROWN string
 ---@field SETTING_OUTGROWN_TOOLTIP string
 ---@field CONTINUES_AT_LEVEL string
@@ -1858,6 +1862,9 @@
 ---@field route AGFStep[]
 ---@field order? AGFOrder
 ---@field ordered {step: AGFStep, pickups?: integer[], handins?: integer[]}[] each step of `order` as it was committed
+---@field tour? true the lap is ordered as a tour (docs/design.md §4.6)
+---@field followed? boolean the card the player follows, which gets the fuller search
+---@field tourHeld? string the held stop's key on the followed card
 
 ---@class AGFLapWalk
 ---@field done table<integer, integer>
@@ -1887,6 +1894,7 @@
 ---@field Steps AGFPlannerSteps
 ---@field Services AGFPlannerServices
 ---@field Routing AGFPlannerRouting
+---@field Tour AGFPlannerTour
 ---@field Laps AGFPlannerLaps
 ---@field Journeys AGFPlannerJourneys
 ---@field Books AGFBooksModule
@@ -1902,6 +1910,8 @@
 ---@field onOffer? table<integer, true> the pickups any card had on offer in the last build
 ---@field held? string the tracker's current step, which this build keeps at the head
 ---@field camps? table<string, table<string, true>> one plan's spots "Next spot" passed over, by area step key
+---@field tourCard? string the card the player follows under the tour order
+---@field tourOrders? table<string, AGFOrder> the committed tours a combat rebuild keeps to
 
 ---@alias AGFLocation {map?: integer, x?: number, y?: number}
 ---@alias AGFMapName fun(map: integer): string?
@@ -1968,11 +1978,32 @@
 ---@class AGFPlannerRouting
 ---@field MarkHead fun(data: AGFData, player: AGFPlayer, head: AGFStep?, held: string?, camps: table<string, table<string, true>>?)
 ---@field HandInOnly fun(step: AGFStep): boolean
----@field Build fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, candidates: AGFStep[], prefs: AGFPrefs, mapName?: AGFMapName, lead?: AGFStep, join?: (fun(selected: AGFStep[]))): AGFStep[]
+---@field Build fun(data: AGFData, player: AGFPlayer, completed: table<integer, boolean>, log: table<integer, AGFLogQuest>, candidates: AGFStep[], prefs: AGFPrefs, mapName?: AGFMapName, lead?: AGFStep, join?: (fun(selected: AGFStep[])), reserve?: AGFStep[]): AGFStep[]
+---@field Ranks fun(route: AGFStep[], rank: table<string, integer>): table<integer, number>
 ---@field Ident fun(step: AGFStep|AGFAnchor): string
 ---@field Idents fun(route: AGFStep[]): string[]
 ---@field NearAction fun(from?: AGFPosition, log: table<integer, AGFLogQuest>, steps: AGFStep[], at: (fun(step: AGFStep): AGFPosition?)): AGFStep? the ready hand-in or pickup beside the player that goes before the head, or nil
 ---@field Stabilise fun(data: AGFData, route: AGFStep[], rank: table<string, integer>, holds: (fun(steps: AGFStep[], original: AGFStep[]): boolean), keeps: (fun(steps: AGFStep[], original: AGFStep[]): boolean), at: (fun(step: AGFStep): AGFPosition?), origin: AGFPosition): AGFStep[]
+
+---@class AGFTourOptions
+---@field at fun(step: AGFStep): AGFPosition?
+---@field origin AGFPosition
+---@field finish? AGFPosition a place the tour ends towards
+---@field fixed? integer leading stops that stay where they are
+---@field rank? table<string, integer> each identity's place in the committed tour
+---@field cap? integer the quests the log may hold
+---@field picked? table<integer, boolean> the pickups that take room in the log; all of them when nil
+---@field group? fun(step: AGFStep): integer 0 to 3, lower groups first on each continent; level tiers when nil
+---@field light? boolean a shorter search
+---@field steady? boolean keep the committed tour whatever a fresh one saves
+
+---@class AGFPlannerTour
+---@field Card fun(data: AGFData, player: AGFPlayer, log: table<integer, AGFLogQuest>, steps: AGFStep[], card: string, last?: AGFStep[], group?: (fun(step: AGFStep): integer)): AGFStep[]
+---@field Held fun(card: string): string?
+---@field Order fun(data: AGFData, player: AGFPlayer, log: table<integer, AGFLogQuest>, route: AGFStep[], options: AGFTourOptions): AGFStep[]
+---@field Reserve fun(candidates: AGFStep[], card: string): AGFStep[]
+---@field WINDOW integer
+---@field Yards fun(route: AGFStep[], origin: AGFPosition?, at: (fun(step: AGFStep): AGFPosition?)): number
 
 ---@class AGFPlannerLaps
 ---@field Empty fun(data: AGFData, player: AGFPlayer, prefs: AGFPrefs, card: string): AGFStep[]?

@@ -324,6 +324,25 @@ follow the shared family voice.
   nothing to other players: no addon message, no registered prefix, whatever the party or the setting. Only the home
   party counts (`LE_PARTY_CATEGORY_HOME`), never an instance group of strangers. With the setting off, or out of a
   party, nothing is read or favoured.
+- **4.6 Tour order.** The opt-in `tourOrder` setting (*Plan the route as one tour*, off by default) orders the
+  remaining stops of a route as one short walk (`Planning/Tour.lua`). It replaces the optimised-route beta while both
+  are on. Every leg is priced with the offline yard estimate, so a rebuild never waits on travel maths. Urgent stops
+  lead, then the held step or, with none held, the area the player stands in or a giver beside them. The search
+  reorders the next 12 stops by moving and turning them from a few starts, bounded by a count of moves so the same
+  stops give the same tour; the walk to the first stop counts 75% extra, so the tour opens nearby. Pickup before work,
+  work before hand-in, the chain links and the quest log's limit stay hard rules, and the lap's own check must accept
+  the result. Each continent is visited once, work for now before work above the ceiling there, and group work stays
+  last. Two visits to one town are joined when that lengthens the tour by no more than 5% or 150 yards, whichever is
+  more, and never more than 400. A stop the party shares may come earlier for up to 300 yards.
+  The tour is committed. While its first stop is unfinished, a fresh tour replaces it only when it saves 15% and 200
+  yards; once that stop is done, 5% and 100 yards are enough. The held step and the committed stops are gathered
+  before nearer ones, so walking into another zone keeps the unfinished step even when nearer stops there would fill
+  the route. A quest's client map point is read from the same map while the quest's state is unchanged. Another
+  continent, or a loading screen onto another map, drops the tour and the hold and plans from the landing. The hold
+  matches the step's key as §4.2 does, so a stop a rebuild renames still depends on the hold-identity fix (#1188).
+  The followed dungeon card is toured too, chain openers first and ending towards the entrance. In combat the cheap
+  rebuild keeps to the committed tour, since a full lap search there would pass the frame budget; the full build
+  follows when combat ends.
 
 ### Full guide outline
 

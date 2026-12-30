@@ -10,6 +10,7 @@ dofile("tests/harness.lua").model(ns)
 local Model, data = ns.Model, ns.Data
 local CHARACTERS = 150
 local override = tonumber(os.getenv("AGF_LAPS_SEED"))
+local tour = false -- Tour() plays the characters in the tour order (docs/design.md §4.6)
 
 -- A step's point is a place the data has, or where the player enters an area the data has (tests/harness.lua).
 local Placed, Key = dofile("tests/harness.lua").placement(data, Model)
@@ -279,7 +280,7 @@ end
 local plans, started = 0, os.clock()
 local function Play(seed, character)
 	local player, completed, log, held = Character()
-	local prefs = { quests = true, dungeons = false, skipped = {}, optimisedRoute = true }
+	local prefs = { quests = true, dungeons = false, skipped = {}, optimisedRoute = not tour, tourOrder = tour }
 	local route = Model.Plan(data, player, completed, log, prefs)
 	plans = plans + 1
 	local where = ("seed %d, character %d (level %d at %s)"):format(
@@ -343,8 +344,16 @@ local function Random(seed)
 	Finish(("laps_spec seed %d"):format(seed))
 end
 
+-- The same invariants over `count` characters in the tour order.
+local function Tour(seed, count)
+	tour, CHARACTERS = true, count
+	Seed(seed)
+	Finish(("tour order seed %d"):format(seed))
+end
+
 return {
 	Seed = Seed,
+	Tour = Tour,
 	Random = Random,
 	override = override,
 	Walk = Walk,

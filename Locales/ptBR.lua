@@ -360,6 +360,9 @@ L["SETTING_QUEST_LEVEL_VALUE"] = "%s níveis"
 L["SETTING_ROUTE_ORDER"] = "Rota otimizada (beta)"
 L["SETTING_ROUTE_ORDER_TOOLTIP"] =
 	"Desativado: a rota é a coisa mais próxima a fazer, passo a passo, simples e previsível. Ativado: uma ordem experimental que começa pelo capítulo da história, agrupa o trabalho de cada cidade e mantém estáveis as sugestões anteriores."
+L["SETTING_TOUR_ORDER"] = "Planejar a rota como um percurso"
+L["SETTING_TOUR_ORDER_TOOLTIP"] =
+	"Desativado: a rota segue para a coisa mais próxima a fazer. Ativado: o guia analisa as próximas paradas em conjunto e as ordena para caminhar menos. Conclui as tarefas de uma cidade antes de sair quando isso aumenta pouco o caminho, e mantém sua parada atual ao cruzar para outra zona. Substitui Rota otimizada (beta) quando ambas estão ativadas."
 L["SETTING_OUTGROWN"] = "Mostrar zonas e masmorras ultrapassadas"
 L["SETTING_OUTGROWN_TOOLTIP"] = "Manter nas opções as zonas e masmorras cujas missões estejam cinzas."
 L["SETTING_RXP"] = "Usar guias do RestedXP"
